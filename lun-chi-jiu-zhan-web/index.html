@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>论持久战</title>
+    
+    <!-- 外部库 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- 内部样式表 -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="flex flex-col min-h-screen">
+    <!-- 背景音乐 -->
+    <audio id="bg-music" loop preload="auto">
+        <source src="audio/bgm1.mp3" type="audio/mpeg">
+        <source src="audio/bgm1.ogg" type="audio/ogg">
+        您的浏览器不支持音频播放。
+    </audio>
+
+    <!-- 音乐控制按钮 -->
+    <button id="music-toggle" class="fixed top-20 right-4 z-50 bg-red-700 text-white w-12 h-12 rounded-full shadow-lg hover:bg-red-800 transition-all duration-300 flex items-center justify-center group" title="背景音乐开关">
+        <i id="music-icon" class="fas fa-volume-up text-lg"></i>
+        <span class="absolute right-full mr-2 bg-black text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+            背景音乐
+        </span>
+    </button>
+
+    <!-- 音量控制滑块 -->
+    <div id="volume-control" class="fixed top-36 right-4 z-50 bg-white rounded-lg shadow-lg p-3 hidden">
+        <div class="flex items-center gap-2">
+            <i class="fas fa-volume-down text-gray-600 text-sm"></i>
+            <input type="range" id="volume-slider" min="0" max="100" value="50" class="w-24 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+            <i class="fas fa-volume-up text-gray-600 text-sm"></i>
+        </div>
+    </div>
+
+    <canvas id="particles-canvas"></canvas>
+    <div id="scroll-progress"></div>
+    
+    <div id="page-loader">
+        <div class="loader-content">
+            <i class="fas fa-book-open loader-icon"></i>
+            <div class="loader-text">正在进入...</div>
+            <div class="loader-bar">
+                <div class="loader-progress"></div>
+            </div>
+        </div>
+    </div>
+
+    <header class="bg-red-700 text-white shadow-md">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fas fa-book-open text-2xl mr-3"></i>
+                <h1 class="text-xl md:text-2xl font-bold">论持久战</h1>
+            </div>
+            <div class="hidden md:flex items-center space-x-4">
+                <a href="#" class="hover:text-red-200 transition-colors">首页</a>
+                <a href="#about" class="hover:text-red-200 transition-colors">关于</a>
+                <a href="#contact" class="hover:text-red-200 transition-colors">联系我们</a>
+            </div>
+            <button id="mobile-menu-button" class="md:hidden text-white focus:outline-none">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+        </div>
+        <div id="mobile-menu" class="md:hidden hidden bg-red-800">
+            <div class="container mx-auto px-4 py-2 flex flex-col space-y-2">
+                <a href="#" class="py-2 hover:text-red-200 transition-colors">首页</a>
+                <a href="#about" class="py-2 hover:text-red-200 transition-colors">关于</a>
+                <a href="#contact" class="py-2 hover:text-red-200 transition-colors">联系我们</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow flex">
+        <aside class="sidebar w-64 bg-red-800 text-white p-4 flex-shrink-0 hidden md:block">
+            <nav>
+                <ul class="sidebar-links space-y-2">
+                    <li>
+                        <a href="#" class="sidebar-link flex items-center p-3 rounded-lg bg-red-700 active" data-section="overview">
+                            <i class="fas fa-home mr-3"></i>
+                            <span>概览</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="sidebar-link flex items-center p-3 rounded-lg" data-section="original-text">
+                            <i class="fas fa-book mr-3"></i>
+                            <span>原文阅读</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="sidebar-link flex items-center p-3 rounded-lg" data-section="videos">
+                            <i class="fas fa-film mr-3"></i>
+                            <span>影视/纪录片作品</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="sidebar-link flex items-center p-3 rounded-lg" data-section="books">
+                            <i class="fas fa-book-open mr-3"></i>
+                            <span>相关著作</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="sidebar-link flex items-center p-3 rounded-lg" data-section="museums">
+                            <i class="fas fa-landmark mr-3"></i>
+                            <span>博物馆/纪念馆</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="sidebar-link flex items-center p-3 rounded-lg" data-section="ai-chat">
+                            <i class="fas fa-robot mr-3"></i>
+                            <span>AI智能问答</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="stats-container">
+                <div class="stats-title">
+                    <i class="fas fa-chart-line"></i>
+                    阅读统计
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">今日阅读时长</span>
+                    <span class="stat-value" id="today-time">0分钟</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">累计阅读时长</span>
+                    <span class="stat-value" id="total-time">0分钟</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">访问次数</span>
+                    <span class="stat-value" id="visit-count">1次</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">已读章节</span>
+                    <span class="stat-value" id="chapters-read">0/18</span>
+                </div>
+                <button class="reset-stats" onclick="ReadingStats.reset()">
+                    <i class="fas fa-redo mr-2"></i>重置统计
+                </button>
+            </div>
+        </aside>
+
+        <div class="main-content flex-grow p-6 overflow-y-auto" id="main-content-area">
+            <!-- 概览部分 -->
+            <section id="overview" class="content-section active">
+                <div class="container mx-auto">
+                    <h2 class="text-3xl font-bold mb-6 text-red-800 flex items-center">
+                        <span id="typewriter-main"></span>
+                    </h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                                <h3 class="text-xl font-semibold mb-4">历史背景</h3>
+                                <p class="text-gray-700">
+                                    这部经典著作写于1938年5月，当时抗日战争已经进行了10个月。面对敌人的强大攻势，国内出现了两种错误观点。作者在总结抗战初期经验的基础上，针对这两种错误观点，系统地阐述了中国实行持久战以获得胜利的战略。
+                                </p>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg shadow-lg p-6">
+                                <h3 class="text-xl font-semibold mb-4">核心思想</h3>
+                                <ul class="list-disc list-inside text-gray-700 space-y-2">
+                                    <li>抗日战争是持久战，最后胜利是中国的</li>
+                                    <li>抗日战争将经历三个阶段的发展过程</li>
+                                    <li>人民群众是战争胜利的根本力量</li>
+                                    <li>游击战争在抗日战争中具有重要的战略地位</li>
+                                    <li>抗日战争是全民族的抗战，必须团结一切可以团结的力量</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                                <h3 class="text-xl font-semibold mb-4">历史意义</h3>
+                                <p class="text-gray-700">
+                                    这部著作是毛泽东军事思想的重要组成部分，它科学地预见了抗日战争的发展进程，为全国人民指明了抗战的正确方向，极大地鼓舞了全国军民坚持抗战的信心。
+                                </p>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg shadow-lg p-6">
+                                <h3 class="text-xl font-semibold mb-4">现实意义</h3>
+                                <p class="text-gray-700">
+                                    在今天，这部著作中的战略思维和方法论仍然具有重要的现实意义。它告诉我们，在面对困难和挑战时，要树立必胜的信心，同时又要准备进行长期的艰苦斗争。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-semibold mb-4">历史图片</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="rounded-lg overflow-hidden">
+                                <img src="https://p3-doubao-search-sign.byteimg.com/labis/2a3d0e9c9a53736dc14ccfd7cd6829e4~tplv-be4g95zd3a-image.jpeg?lk3s=feb11e32&x-expires=1789112211&x-signature=vLJT2hvuX8xFypoxbWrwPilyraU%3D" alt="历史图片1" class="w-full h-48 object-cover">
+                                <p class="text-center text-sm mt-2">历史演讲场景</p>
+                            </div>
+                            <div class="rounded-lg overflow-hidden">
+                                <img src="https://p11-doubao-search-sign.byteimg.com/tos-cn-i-qvj2lq49k0/384b57a8407449fa9e5473f30852a00e~tplv-be4g95zd3a-image.jpeg?lk3s=feb11e32&x-expires=1789112211&x-signature=2qFVJz2vAqHxE%2B301XBviFRxRh0%3D" alt="历史图片2" class="w-full h-48 object-cover">
+                                <p class="text-center text-sm mt-2">著作撰写场景</p>
+                            </div>
+                            <div class="rounded-lg overflow-hidden">
+                                <img src="https://www.people.com.cn/NMediaFile/2014/1028/MAIN201410281541147254462006079.jpg" alt="历史图片3" class="w-full h-48 object-cover">
+                                <p class="text-center text-sm mt-2">历史工作场景</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-semibold mb-6 text-red-800 flex items-center">
+                            <i class="fas fa-history mr-3"></i>
+                            《论持久战》诞生时间轴
+                        </h3>
+                        <div class="timeline-container">
+                            <div class="timeline-line"></div>
+                            
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-content">
+                                    <span class="timeline-date">1938年5月</span>
+                                    <h4 class="timeline-title">抗日战争研究会开幕</h4>
+                                    <p class="timeline-desc">毛泽东在延安抗日战争研究会发表演讲，开始系统阐述持久战思想。</p>
+                                </div>
+                            </div>
+                            
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-content">
+                                    <span class="timeline-date">1938年5月26日-6月3日</span>
+                                    <h4 class="timeline-title">连续演讲完成著作</h4>
+                                    <p class="timeline-desc">历时9天的连续演讲，全面阐述抗日战争的战略方针，批驳"亡国论"和"速胜论"。</p>
+                                </div>
+                            </div>
+                            
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-content">
+                                    <span class="timeline-date">1938年7月1日</span>
+                                    <h4 class="timeline-title">《解放》杂志连载</h4>
+                                    <p class="timeline-desc">《论持久战》在中共中央机关刊物《解放》第43、44期合刊上正式发表。</p>
+                                </div>
+                            </div>
+                            
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-content">
+                                    <span class="timeline-date">1938年7月</span>
+                                    <h4 class="timeline-title">单行本出版发行</h4>
+                                    <p class="timeline-desc">延安解放社出版《论持久战》单行本，成为党员干部和八路军将士的必读书籍。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 原文阅读部分 -->
+            <section id="original-text" class="content-section">
+                <div class="container mx-auto">
+                    <h2 class="text-3xl font-bold mb-6 text-red-800 flex items-center">
+                        <span id="typewriter-sub2"></span>
+                    </h2>
+                    
+                    <div class="flex flex-col lg:flex-row gap-6">
+                        <!-- 左侧目录 -->
+                        <div class="lg:w-1/4">
+                            <div class="bg-white rounded-lg shadow-lg p-4 sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto">
+                                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                                    <i class="fas fa-list mr-2 text-red-600"></i>章节目录
+                                </h3>
+                                <div class="relative mb-4">
+                                    <input type="text" id="search-text" placeholder="搜索原文..." 
+                                           class="w-full pl-9 pr-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
+                                    <i class="fas fa-search absolute left-3 top-2.5 text-gray-400 text-sm"></i>
+                                </div>
+                                <div class="space-y-3" id="chapter-list">
+                                    <!-- 章节列表由JavaScript动态生成 -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 右侧原文内容 -->
+                        <div class="lg:w-3/4">
+                            <div class="bg-white rounded-lg shadow-lg p-8 min-h-[600px]">
+                                <div id="original-text-content" class="original-text-content">
+                                    <!-- 动态加载内容 -->
+                                </div>
+                                <!-- 章节导航 -->
+                                <div id="chapter-navigation" class="mt-8 pt-6 border-t border-gray-200 flex justify-between items-center hidden">
+                                    <button id="prev-chapter" class="chapter-nav-btn" onclick="navigateChapter(-1)">
+                                        <i class="fas fa-chevron-left"></i> 上一章
+                                    </button>
+                                    <span id="chapter-indicator" class="text-gray-600 font-medium"></span>
+                                    <button id="next-chapter" class="chapter-nav-btn" onclick="navigateChapter(1)">
+                                        下一章 <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- 笔记功能区 -->
+                            <div class="note-section mt-6">
+                                <h3 class="text-xl font-semibold mb-4 text-yellow-800 flex items-center">
+                                    <i class="fas fa-pen-fancy mr-3"></i>我的阅读笔记
+                                </h3>
+                                <div class="mb-6">
+                                    <textarea id="note-input" class="note-input-area" placeholder="在此记录您的阅读心得和体会...（当前章节笔记会自动关联）"></textarea>
+                                    <div class="mt-3 flex justify-between items-center">
+                                        <span class="text-sm text-yellow-700" id="note-hint">提示：笔记会自动关联当前章节</span>
+                                        <button onclick="saveNote()" class="note-save-btn">
+                                            <i class="fas fa-save"></i>保存笔记
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="notes-list">
+                                    <h4 class="font-semibold mb-3 text-yellow-800">已保存的笔记</h4>
+                                    <div id="notes-container"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 影视/纪录片作品部分 -->
+            <section id="videos" class="content-section">
+                <div class="container mx-auto">
+                    <h2 class="text-3xl font-bold mb-6 text-red-800 flex items-center">
+                        <span id="typewriter-sub3"></span>
+                    </h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- 卡片1 - 东方主战场 -->
+                        <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <div class="relative">
+                                <img src="https://img2.baidu.com/it/u=3931656931,3988656926&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500" alt="东方主战场" class="w-full h-48 object-cover" onerror="this.src='https://via.placeholder.com/400x225/8B0000/FFFFFF?text=东方主战场'">
+                                <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                    <a href="https://www.bilibili.com/video/BV1XrpEz2Em2/?spm_id_from=333.337.search-card.all.click&vd_source=219a26901d3da39b1c9fe89762bc0d05" target="_blank" class="bg-red-600 text-white px-4 py-2 rounded-full hover:bg-red-700 transition-colors">
+                                        <i class="fas fa-play mr-2"></i>观看
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">纪录片《东方主战场》第3集</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    八集大型纪录片《东方主战场》第三集，展现中国作为世界反法西斯战争东方主战场的历史地位和巨大贡献，深入解读持久战战略思想的形成与实践。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">2015年</span>
+                                    <span class="text-sm text-gray-500">52分钟</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 卡片2 -《百炼成钢》 -->
+                        <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <div class="relative">
+                                <img src="https://tnewmedia.xjmty.com/rest/9704/08/4f71c8de-759b-481b-a8ab-9a3ee04901bd.png" alt="百炼成钢" class="w-full h-48 object-cover" onerror="this.src='https://via.placeholder.com/400x225/8B0000/FFFFFF?text=百炼成钢'">
+                                <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                    <a href="https://www.bilibili.com/video/BV1Jy4y147ix/?spm_id_from=333.337.search-card.all.click&vd_source=219a26901d3da39b1c9fe89762bc0d05" target="_blank" class="bg-red-600 text-white px-4 py-2 rounded-full hover:bg-red-700 transition-colors">
+                                        <i class="fas fa-play mr-2"></i>观看
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">纪录片《百炼成钢》第18集</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    百集微纪录片《百炼成钢：中国共产党的100年》第十八集，讲述中国共产党在抗日战争时期的理论创新，重点展现《论持久战》的诞生背景与历史意义。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">2021年</span>
+                                    <span class="text-sm text-gray-500">8分钟</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 卡片3 - 《光荣与梦想》 -->
+                        <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <div class="relative">
+                                <img src="https://p2.itc.cn/images01/20210524/31c7c1bfda6b46febb9309fcd6018c22.jpeg" alt="光荣与梦想" class="w-full h-48 object-cover" onerror="this.src='https://via.placeholder.com/400x225/8B0000/FFFFFF?text=光荣与梦想'">
+                                <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                    <a href="https://www.bilibili.com/video/BV1zgZHBMEdJ/?spm_id_from=333.337.search-card.all.click&vd_source=219a26901d3da39b1c9fe89762bc0d05" target="_blank" class="bg-red-600 text-white px-4 py-2 rounded-full hover:bg-red-700 transition-colors">
+                                        <i class="fas fa-play mr-2"></i>观看
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">《光荣与梦想》</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    重大革命历史题材电视剧，全景式展现从建党到抗美援朝的宏大历史画卷，生动再现延安时期毛泽东撰写《论持久战》的历史场景与思想光芒。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">2021年</span>
+                                    <span class="text-sm text-gray-500">45分钟（单集）</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 卡片4 - 延安颂 -->
+                        <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <div class="relative">
+                                <img src="https://i2.hdslb.com/bfs/archive/6e03207c1fcdfedd3fa88f59502f17de2830088d.jpg" alt="延安颂" class="w-full h-48 object-cover" onerror="this.src='https://via.placeholder.com/400x225/8B0000/FFFFFF?text=延安颂'">
+                                <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                    <a href="https://www.bilibili.com/video/BV1HzfxBZEXd/?spm_id_from=333.337.search-card.all.click&vd_source=219a26901d3da39b1c9fe89762bc0d05" target="_blank" class="bg-red-600 text-white px-4 py-2 rounded-full hover:bg-red-700 transition-colors">
+                                        <i class="fas fa-play mr-2"></i>观看
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">延安颂</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    老版经典剧，包含《论持久战》发表后，根据地军民学习贯彻的场景。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">2003年</span>
+                                    <span class="text-sm text-gray-500">40集</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 卡片5 - 地道战 -->
+                        <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <div class="relative">
+                                <img src="https://i0.hdslb.com/bfs/archive/a58b19db1f84b07d735e421cef17f28c28554ec9.jpg" alt="地道战" class="w-full h-48 object-cover">
+                                <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                    <a href="https://www.bilibili.com/video/BV14CKuzqE2j/?spm_id_from=333.337.search-card.all.click&vd_source=219a26901d3da39b1c9fe89762bc0d05" target="_blank" class="bg-red-600 text-white px-4 py-2 rounded-full hover:bg-red-700 transition-colors">
+                                        <i class="fas fa-play mr-2"></i>观看
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">经典电影《地道战》</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    中国经典的抗战题材影片，讲述了冀中平原抗日根据地军民利用地道战打击日本侵略者的故事，体现了人民战争的思想，是持久战理论的经典实践。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">1965年</span>
+                                    <span class="text-sm text-gray-500">96分钟</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 卡片6 - 地雷战 -->
+                        <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <div class="relative">
+                                <img src="https://i1.hdslb.com/bfs/archive/a0a0e1872c14046a95926387d481dddd9f65001d.jpg" alt="地雷战" class="w-full h-48 object-cover">
+                                <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                    <a href="https://www.bilibili.com/video/BV1CCVzzYEG1/?spm_id_from=333.337.search-card.all.click&vd_source=219a26901d3da39b1c9fe89762bc0d05" target="_blank" class="bg-red-600 text-white px-4 py-2 rounded-full hover:bg-red-700 transition-colors">
+                                        <i class="fas fa-play mr-2"></i>观看
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">经典电影《地雷战》</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    经典抗战电影，讲述了山东海阳抗日根据地军民利用地雷战打击日本侵略者的故事，体现了游击战争的战略思想，展现中国人民的聪明才智和英勇斗争精神。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">1962年</span>
+                                    <span class="text-sm text-gray-500">89分钟</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 相关著作部分 -->
+            <section id="books" class="content-section">
+                <div class="container mx-auto">
+                    <h2 class="text-3xl font-bold mb-6 text-red-800 flex items-center">
+                        <span id="typewriter-sub4"></span>
+                    </h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- 著作卡片 -->
+                        <div class="book-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <img src="https://i2.hdslb.com/bfs/archive/8788dccaf16e2a63453907ce414ed21f631116d5.jpg" alt="著作1" class="w-full h-48 object-cover">
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">论持久战</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    这是这部经典著作的单行本，包含了完整的原文内容，是学习和研究这部著作的基础资料。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">作者：毛泽东</span>
+                                    <span class="text-sm text-gray-500">1938年</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="book-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <img src="https://gss0.baidu.com/70cFfyinKgQFm2e88IuM_a/baike/pic/item/faf2b2119313b07e1b10ec4300d7912396dd8cc8.jpg" alt="著作2" class="w-full h-48 object-cover">
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">毛泽东选集第二卷</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    《毛泽东选集》第二卷收录了毛泽东在抗日战争时期的重要著作，其中包括这部经典著作和其他重要文献。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">作者：毛泽东</span>
+                                    <span class="text-sm text-gray-500">1952年</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="book-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <img src="https://bkimg.cdn.bcebos.com/pic/50da81cb39dbb6fd5266c941a07dbc18972bd4079919?x-bce-process=image/format,f_auto/watermark,image_d2F0ZXIvYmFpa2UyNzI,g_7,xp_5,yp_5,P_20/resize,m_lfit,limit_1,h_1080" alt="著作3" class="w-full h-48 object-cover">
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">中国共产党历史</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    本书系统梳理了党的历史发展脉络，是探究《论持久战》在党史中独特地位的重要参考资料。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">作者：中共中央党史研究室</span>
+                                    <span class="text-sm text-gray-500">2011年</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="book-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <img src="https://bkimg.cdn.bcebos.com/pic/b90e7bec54e736d12f2e606d141e58c2d5628535c30d?x-bce-process=image/format,f_auto/watermark,image_d2F0ZXIvYmFpa2UyNzI,g_7,xp_5,yp_5,P_20/resize,m_lfit,limit_1,h_1080" alt="著作4" class="w-full h-48 object-cover">
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">毛泽东军事思想教程</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    本书系统介绍了毛泽东军事思想的形成和发展，其中专门章节详细讲解了这部经典著作的战略思想和军事理论贡献。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">作者：袁德金</span>
+                                    <span class="text-sm text-gray-500">2013年</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="book-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <img src="https://www.nationalreading.gov.cn/hstj/ztcb/202509/W020250901542130694093.jpg" alt="著作5" class="w-full h-48 object-cover">
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">中华民族抗日战争史</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    本书全面记述了中国人民抗日战争的历史，其中详细分析了这部经典著作对中国抗战的指导作用和重要影响。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">作者：中共中央党史研究室第一研究部</span>
+                                    <span class="text-sm text-gray-500">2025年</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="book-card bg-white rounded-lg shadow-lg overflow-hidden">
+                            <img src="https://bkimg.cdn.bcebos.com/pic/241f95cad1c8a786bd233f7c6109c93d70cf50b2?x-bce-process=image/format,f_auto/watermark,image_d2F0ZXIvYmFpa2UyNzI,g_7,xp_5,yp_5,P_20/resize,m_lfit,limit_1,h_1080" alt="著作6" class="w-full h-48 object-cover">
+                            <div class="p-4">
+                                <h3 class="text-lg font-semibold mb-2">毛泽东传</h3>
+                                <p class="text-gray-600 text-sm mb-3">
+                                    全书以政治思想为主线，强调毛泽东通过博览群书、持之以恒的学习态度成为学识渊博的革命家，系统记录其"先博而后专，先中而后西"的治学理念与"学以致用"的实践方法。
+                                </p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-gray-500">作者：罗斯·特里尔</span>
+                                    <span class="text-sm text-gray-500">2006年</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-semibold mb-4">重要论述摘录</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-gray-50 p-4 rounded-lg border-l-4 border-red-600">
+                                <p class="italic text-gray-700">
+                                    "战争的伟力之最深厚的根源，存在于民众之中。日本敢于欺负我们，主要的原因在于中国民众的无组织状态。克服了这一缺点，就把日本侵略者置于我们数万万站起来了的人民之前，使它像一匹野牛冲入火阵，我们一声唤也要把它吓一大跳，这匹野牛就非烧死不可。"
+                                </p>
+                                <p class="text-right text-sm mt-2">——毛泽东</p>
+                            </div>
+                            
+                            <div class="bg-gray-50 p-4 rounded-lg border-l-4 border-red-600">
+                                <p class="italic text-gray-700">
+                                    "武器是战争的重要的因素，但不是决定的因素，决定的因素是人不是物。力量对比不但是军力和经济力的对比，而且是人力和人心的对比。军力和经济力是要人去掌握的。"
+                                </p>
+                                <p class="text-right text-sm mt-2">——毛泽东</p>
+                            </div>
+                            
+                            <div class="bg-gray-50 p-4 rounded-lg border-l-4 border-red-600">
+                                <p class="italic text-gray-700">
+                                    "中国由劣势到平衡到优势，日本由优势到平衡到劣势，中国由防御到相持到反攻，日本由进攻到保守到退却——这就是中日战争的过程，中日战争的必然趋势。"
+                                </p>
+                                <p class="text-right text-sm mt-2">——毛泽东</p>
+                            </div>
+                            
+                            <div class="bg-gray-50 p-4 rounded-lg border-l-4 border-red-600">
+                                <p class="italic text-gray-700">
+                                    "抗日游击战争的战略问题是在这样的情况之下发生的：中国既不是小国，又不像苏联，是一个大而弱的国家。这一个大而弱的国家被另一个小而强的国家所攻击，但是这个大而弱的国家却处于进步的时代，全部问题就从这里发生了。"
+                                </p>
+                                <p class="text-right text-sm mt-2">——毛泽东</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 博物馆/纪念馆部分 -->
+            <section id="museums" class="content-section">
+                <div class="container mx-auto">
+                    <h2 class="text-3xl font-bold mb-6 text-red-800 flex items-center">
+                        <span id="typewriter-sub5"></span>
+                    </h2>
+        
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- 博物馆卡片 1 -->
+                        <a href="http://www.1937china.com" target="_blank" class="block">
+                            <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                                <img src="https://q0.itc.cn/q_70/images03/20240410/046306175cc2485a9dd7b3319d66bb88.png" alt="中国人民抗日战争纪念馆" class="w-full h-48 object-cover">
+                                <div class="p-4">
+                                    <h3 class="text-lg font-semibold mb-2">中国人民抗日战争纪念馆</h3>
+                                    <p class="text-gray-600 text-sm mb-3">
+                                        中国人民抗日战争纪念馆是全国唯一一座全面反映中国人民抗日战争历史的大型综合性专题纪念馆，馆内收藏和展示了大量与这部经典著作相关的历史文物和资料。
+                                    </p>
+                                    <div class="flex items-center text-sm text-gray-500 mb-2">
+                                        <i class="fas fa-map-marker-alt mr-2 text-red-600"></i>
+                                        <span>北京市丰台区宛平城内街101号</span>
+                                    </div>
+                                    <div class="flex items-center text-sm text-gray-500">
+                                        <i class="fas fa-clock mr-2 text-red-600"></i>
+                                        <span>9:00-16:30（周一闭馆）</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                        
+                        <!-- 博物馆卡片 2 -->
+                        <a href="http://jingqu.yagmjnd.gov.cn/" target="_blank" class="block">
+                            <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                                <img src="https://img1.baidu.com/it/u=3786601857,3511390888&fm=253&app=138&f=JPEG?w=800&h=1067" alt="延安革命纪念馆" class="w-full h-48 object-cover">
+                                <div class="p-4">
+                                    <h3 class="text-lg font-semibold mb-2">延安革命纪念馆</h3>
+                                    <p class="text-gray-600 text-sm mb-3">
+                                        延安革命纪念馆是全国爱国主义教育示范基地，馆内展示了毛泽东在延安时期的革命实践，包括这部经典著作的创作过程和历史意义。
+                                    </p>
+                                    <div class="flex items-center text-sm text-gray-500 mb-2">
+                                        <i class="fas fa-map-marker-alt mr-2 text-red-600"></i>
+                                        <span>陕西省延安市宝塔区西北川路</span>
+                                    </div>
+                                    <div class="flex items-center text-sm text-gray-500">
+                                        <i class="fas fa-clock mr-2 text-red-600"></i>
+                                        <span>8:00-17:00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                        
+                        <!-- 博物馆卡片 3 -->
+                        <a href="http://www.jc-museum.cn" target="_blank" class="block">
+                            <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                                <img src="https://img1.baidu.com/it/u=2369302762,3037770979&fm=253&app=138&f=JPEG?w=1067&h=800" alt="建川博物馆聚落" class="w-full h-48 object-cover">
+                                <div class="p-4">
+                                    <h3 class="text-lg font-semibold mb-2">建川博物馆聚落</h3>
+                                    <p class="text-gray-600 text-sm mb-3">
+                                        建川博物馆聚落中的中流砥柱馆展示了中国共产党及其领导的抗日军队在抗战中的历史史实，馆内有一根直径1.8米、高18米的柱子，上刻这部经典著作全文。
+                                    </p>
+                                    <div class="flex items-center text-sm text-gray-500 mb-2">
+                                        <i class="fas fa-map-marker-alt mr-2 text-red-600"></i>
+                                        <span>四川省成都市大邑县安仁镇</span>
+                                    </div>
+                                    <div class="flex items-center text-sm text-gray-500">
+                                        <i class="fas fa-clock mr-2 text-red-600"></i>
+                                        <span>9:00-17:30</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                        
+                        <!-- 博物馆卡片 4 -->
+                        <a href="http://www.balujun.cn" target="_blank" class="block">
+                            <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                                <img src="https://img2.baidu.com/it/u=3562788031,3646285831&fm=253&app=138&f=JPEG?w=800&h=1067" alt="八路军太行纪念馆" class="w-full h-48 object-cover">
+                                <div class="p-4">
+                                    <h3 class="text-lg font-semibold mb-2">八路军太行纪念馆</h3>
+                                    <p class="text-gray-600 text-sm mb-3">
+                                        八路军太行纪念馆是全国唯一一座全面反映八路军八年抗战历史的大型革命纪念馆，馆内展示了这部经典著作在指导八路军抗战中的重要作用。
+                                    </p>
+                                    <div class="flex items-center text-sm text-gray-500 mb-2">
+                                        <i class="fas fa-map-marker-alt mr-2 text-red-600"></i>
+                                        <span>山西省长治市武乡县太行街</span>
+                                    </div>
+                                    <div class="flex items-center text-sm text-gray-500">
+                                        <i class="fas fa-clock mr-2 text-red-600"></i>
+                                        <span>9:00-17:00（周一闭馆）</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                        
+                        <!-- 博物馆卡片 5 -->
+                        <a href="https://www.n4a.org.cn/" target="_blank" class="block">
+                            <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                                <img src="https://gips0.baidu.com/it/u=1602261242,3180879936&fm=3074&app=3074&f=JPEG" alt="新四军纪念馆" class="w-full h-48 object-cover">
+                                <div class="p-4">
+                                    <h3 class="text-lg font-semibold mb-2">新四军纪念馆</h3>
+                                    <p class="text-gray-600 text-sm mb-3">
+                                        新四军纪念馆是全国爱国主义教育示范基地，馆内展示了新四军在抗日战争中的英勇事迹，以及这部经典著作对新四军抗战的指导意义。
+                                    </p>
+                                    <div class="flex items-center text-sm text-gray-500 mb-2">
+                                        <i class="fas fa-map-marker-alt mr-2 text-red-600"></i>
+                                        <span>江苏省盐城市亭湖区建军东路</span>
+                                    </div>
+                                    <div class="flex items-center text-sm text-gray-500">
+                                        <i class="fas fa-clock mr-2 text-red-600"></i>
+                                        <span>9:00-17:00（周一闭馆）</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                        
+                        <!-- 博物馆卡片 6 -->
+                        <a href="http://www.1937nanjing.org" target="_blank" class="block">
+                            <div class="museum-card bg-white rounded-lg shadow-lg overflow-hidden">
+                                <img src="https://img0.baidu.com/it/u=1584620836,1126059524&fm=253&app=138&f=JPEG?w=1067&h=800" alt="南京民间抗日战争博物馆" class="w-full h-48 object-cover">
+                                <div class="p-4">
+                                    <h3 class="text-lg font-semibold mb-2">南京民间抗日战争博物馆</h3>
+                                    <p class="text-gray-600 text-sm mb-3">
+                                        南京民间抗日战争博物馆是由民间收藏家吴先斌创办的博物馆，馆内收藏了大量与抗日战争相关的文物和资料，包括这部经典著作的早期版本。
+                                    </p>
+                                    <div class="flex items-center text-sm text-gray-500 mb-2">
+                                        <i class="fas fa-map-marker-alt mr-2 text-red-600"></i>
+                                        <span>江苏省南京市建邺区水西门大街</span>
+                                    </div>
+                                    <div class="flex items-center text-sm text-gray-500">
+                                        <i class="fas fa-clock mr-2 text-red-600"></i>
+                                        <span>9:00-17:00（周一闭馆）</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AI智能问答部分 -->
+            <section id="ai-chat" class="content-section">
+                <div class="container mx-auto">
+                    <h2 class="text-3xl font-bold mb-6 text-red-800 flex items-center">
+                        <span id="typewriter-sub6"></span>
+                    </h2>
+
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <div class="chat-container mb-4 border rounded-lg p-4" id="chat-container">
+                            <div class="ai-message chat-message">
+                                <p>您好！我是红色经典文献AI助手，很高兴为您解答关于这部经典著作的问题。请问有什么可以帮助您的？</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex">
+                            <input type="text" id="user-input" placeholder="请输入您的问题..." class="flex-grow border rounded-l-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-500">
+                            <button id="send-button" class="bg-red-600 text-white px-6 py-2 rounded-r-lg hover:bg-red-700 transition-colors">
+                                <i class="fas fa-paper-plane mr-2"></i>发送
+                            </button>
+                        </div>
+                        
+                        <div class="mt-6">
+                            <h3 class="text-lg font-semibold mb-3">热门问题</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <button class="quick-question bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-1 rounded-full text-sm transition-colors">这部著作的主要内容是什么？</button>
+                                <button class="quick-question bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-1 rounded-full text-sm transition-colors">这部著作的历史背景是什么？</button>
+                                <button class="quick-question bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-1 rounded-full text-sm transition-colors">这部著作的历史意义是什么？</button>
+                                <button class="quick-question bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-1 rounded-full text-sm transition-colors">著作中的"三个阶段"指的是什么？</button>
+                                <button class="quick-question bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-1 rounded-full text-sm transition-colors">这部著作对当前有什么启示？</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-red-800 text-white py-6">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">关于我们</h3>
+                    <p class="text-sm">
+                        该平台是一个致力于科普《论持久战》的学习网站，旨在帮助广大用户深入学习和理解经典著作的思想精髓和历史意义。
+                    </p>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">联系方式</h3>
+                    <ul class="text-sm space-y-2">
+                        <li class="flex items-center">
+                            <i class="fas fa-envelope mr-2"></i>
+                            <span>2217177739@qq.com</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-phone mr-2"></i>
+                            <span>202311090373</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-map-marker-alt mr-2"></i>
+                            <span>秦皇岛市燕山大学东校区</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">关注我们</h3>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-white hover:text-red-200 transition-colors">
+                            <i class="fab fa-weixin text-2xl"></i>
+                        </a>
+                        <a href="#" class="text-white hover:text-red-200 transition-colors">
+                            <i class="fab fa-weibo text-2xl"></i>
+                        </a>
+                        <a href="#" class="text-white hover:text-red-200 transition-colors">
+                            <i class="fab fa-youtube text-2xl"></i>
+                        </a>
+                        <a href="#" class="text-white hover:text-red-200 transition-colors">
+                            <i class="fab fa-twitter text-2xl"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 pt-4 border-t border-red-700 text-center text-sm">
+                <p>&copy; 2025 汉语言文学专业23级2班杨婧怡 版权所有</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 引入外部JS文件 -->
+    <script src="js/main.js"></script>
+</body>
+</html>
